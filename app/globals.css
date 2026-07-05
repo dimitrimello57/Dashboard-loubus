@@ -1,0 +1,120 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 20% 98%;
+    --foreground: 222 20% 14%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 20% 14%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 20% 14%;
+
+    --muted: 210 16% 93%;
+    --muted-foreground: 215 12% 42%;
+
+    /* Placeholder brand accent — swap for Loubus brand color */
+    --primary: 224 39% 27%;
+    --primary-foreground: 210 20% 98%;
+
+    --accent: 224 30% 95%;
+    --accent-foreground: 224 39% 27%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 210 20% 98%;
+
+    --success: 152 55% 32%;
+    --success-foreground: 210 20% 98%;
+
+    --warning: 32 90% 45%;
+    --warning-foreground: 210 20% 98%;
+
+    --border: 214 15% 88%;
+    --input: 214 15% 88%;
+    --ring: 224 39% 27%;
+
+    --radius: 0.625rem;
+
+    /* Paleta categórica dos gráficos (Home Admin) — validada com a skill de
+       dataviz (six-checks: banda de luminosidade, croma, separação CVD,
+       contraste) para 7 slots. Ordem fixa = identidade de cada status,
+       nunca reordenar por gráfico. */
+    --chart-cat-1: #2a78d6;
+    --chart-cat-2: #1baf7a;
+    --chart-cat-3: #eda100;
+    --chart-cat-4: #008300;
+    --chart-cat-5: #4a3aa7;
+    --chart-cat-6: #e34948;
+    --chart-cat-7: #e87ba4;
+  }
+
+  .dark {
+    --background: 0 0% 11%;
+    --foreground: 210 20% 96%;
+
+    --card: 0 0% 13%;
+    --card-foreground: 210 20% 96%;
+
+    --popover: 0 0% 13%;
+    --popover-foreground: 210 20% 96%;
+
+    --muted: 0 0% 18%;
+    --muted-foreground: 215 10% 65%;
+
+    --primary: 222 45% 68%;
+    --primary-foreground: 222 30% 12%;
+
+    --accent: 0 0% 20%;
+    --accent-foreground: 222 45% 78%;
+
+    --destructive: 0 65% 58%;
+    --destructive-foreground: 0 0% 11%;
+
+    --success: 152 45% 48%;
+    --success-foreground: 0 0% 11%;
+
+    --warning: 32 85% 58%;
+    --warning-foreground: 0 0% 11%;
+
+    --border: 0 0% 22%;
+    --input: 0 0% 22%;
+    --ring: 222 45% 68%;
+
+    /* Mesmos 7 slots, passo escuro (validados contra a superfície dark). */
+    --chart-cat-1: #3987e5;
+    --chart-cat-2: #199e70;
+    --chart-cat-3: #c98500;
+    --chart-cat-4: #008300;
+    --chart-cat-5: #9085e9;
+    --chart-cat-6: #e66767;
+    --chart-cat-7: #d55181;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  /* Radix Tabs.Content sets the native `hidden` attribute on inactive panels,
+     but utility classes like `flex` have the same specificity as the UA
+     `[hidden]{display:none}` rule and win by source order. Force it back. */
+  [hidden] {
+    display: none !important;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    @apply bg-border rounded-full;
+  }
+}

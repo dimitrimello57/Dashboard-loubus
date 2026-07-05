@@ -1,0 +1,90 @@
+import { Project } from "@/lib/types";
+
+export const projects: Project[] = [
+  {
+    id: "p-nover-impostos",
+    clientId: "c-nover",
+    name: "Campanha Impostos 2026",
+    description: "Conteúdos educativos sobre carga tributária e estratégia patrimonial.",
+    status: "ativo",
+    startDate: "2026-06-01",
+    createdBy: "u-thiago",
+  },
+  {
+    id: "p-nover-recorrente",
+    clientId: "c-nover",
+    name: "Conteúdo Educativo Recorrente",
+    description: "Pauta mensal recorrente sobre Selic, IPCA, dólar e previdência.",
+    status: "ativo",
+    startDate: "2025-01-01",
+    createdBy: "u-thiago",
+  },
+  {
+    id: "p-fabrica-inverno",
+    clientId: "c-fabrica",
+    name: "Campanha de Inverno",
+    description: "Ativações sazonais de inverno: café, cappuccino e passe livre.",
+    status: "ativo",
+    startDate: "2026-06-15",
+    createdBy: "u-thiago",
+  },
+  {
+    id: "p-fabrica-namorados",
+    clientId: "c-fabrica",
+    name: "Sorteio Dia dos Namorados",
+    description: "Campanha de engajamento com sorteio para o Dia dos Namorados.",
+    status: "concluido",
+    startDate: "2026-05-20",
+    endDate: "2026-06-12",
+    createdBy: "u-thiago",
+  },
+  {
+    id: "p-silvernet-identidade",
+    clientId: "c-silvernet",
+    name: "Identidade Visual Silvernet",
+    description: "Criação de mascote, símbolo Wi-Fi e sistema visual completo.",
+    status: "ativo",
+    startDate: "2026-05-01",
+    createdBy: "u-marina",
+  },
+  {
+    id: "p-alexandre-institucional",
+    clientId: "c-alexandre",
+    name: "Conteúdo Institucional Cabeça e Pescoço",
+    description: "Peças médicas institucionais informativas.",
+    status: "ativo",
+    startDate: "2026-04-01",
+    createdBy: "u-pedro",
+  },
+  {
+    id: "p-lorena-residencia",
+    clientId: "c-lorena",
+    name: "Residência Select",
+    description: "Conteúdos de posicionamento e captação para a Residência Select.",
+    status: "ativo",
+    startDate: "2026-03-01",
+    createdBy: "u-juliana",
+  },
+  {
+    id: "p-neolabs-autoridade",
+    clientId: "c-neolabs",
+    name: "Autoridade PLD/Compliance",
+    description: "Materiais de autoridade técnica sobre PLD, COAF e BACEN.",
+    status: "ativo",
+    startDate: "2026-02-01",
+    createdBy: "u-thiago",
+  },
+  {
+    id: "p-futura-conceitos",
+    clientId: "c-futura",
+    name: "Conceitos Institucionais Futura",
+    description: "Backgrounds e peças conceituais com estética de Brasília.",
+    status: "ativo",
+    startDate: "2026-05-10",
+    createdBy: "u-marina",
+  },
+];
+
+export const projectById = (id: string) => projects.find((p) => p.id === id);
+export const projectsByClient = (clientId: string) =>
+  projects.filter((p) => p.clientId === clientId);

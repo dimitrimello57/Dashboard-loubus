@@ -1,0 +1,584 @@
+// Schema de arquitetura do painel interno Loubus.
+// Documenta o modelo de dados completo do produto (incluindo os módulos de
+// Fase 2 — Financeiro, Calculadora de Serviços, Agenda). Não está conectado a
+// um banco real nesta fase: os dados mockados em lib/mock-data espelham estas
+// mesmas entidades para que a migração seja mecânica (ver docs/ARCHITECTURE.md).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  GESTOR
+  DESIGNER
+  COPYWRITER
+  FINANCEIRO
+}
+
+enum ClientCommercialStatus {
+  LEAD
+  EM_NEGOCIACAO
+  PROPOSTA_ENVIADA
+  CONTRATO_GERADO
+  AGUARDANDO_ASSINATURA
+  ATIVO
+  PAUSADO
+  CANCELADO
+  EM_RISCO
+}
+
+enum ProjectStatus {
+  ATIVO
+  CONCLUIDO
+  PAUSADO
+}
+
+enum BillingStatus {
+  A_VENCER
+  VENCE_HOJE
+  PENDENTE
+  RECEBIDO
+  EM_ATRASO
+  PAUSADO
+  CANCELADO
+}
+
+enum TaskStatus {
+  BACKLOG
+  TODO
+  EM_PRODUCAO
+  REVISAO_INTERNA
+  AGUARDANDO_CLIENTE
+  ALTERACAO
+  CONCLUIDO
+}
+
+enum TaskPriority {
+  BAIXA
+  MEDIA
+  ALTA
+  URGENTE
+}
+
+enum CocaTag {
+  CAPTURA
+  OFERTA
+  CONVERSAO
+  RETENCAO
+}
+
+enum TagCategory {
+  TIPO
+  FORMATO
+  URGENCIA
+  CANAL
+  PILAR
+  COCA
+}
+
+enum ActivityAction {
+  CRIADA
+  STATUS_ALTERADO
+  RESPONSAVEL_ALTERADO
+  COMENTARIO
+  LINK_ENTREGA_ADICIONADO
+  REVISAO_SOLICITADA
+  ALTERACAO_SOLICITADA
+  APROVADA_INTERNAMENTE
+  CONCLUIDA
+}
+
+enum CashFlowType {
+  ENTRADA
+  SAIDA
+}
+
+enum CashFlowCategory {
+  RECORRENTE
+  SERVICO_AVULSO
+  EQUIPE
+  FERRAMENTAS
+  IMPOSTOS
+  FREELANCER
+  OUTRO
+}
+
+enum CashFlowEntryStatus {
+  PREVISTO
+  REALIZADO
+}
+
+enum ServiceCategory {
+  DESIGN
+  COPYWRITING
+  GESTAO
+  VIDEO
+  OUTRO
+}
+
+enum ComplexityLevel {
+  BAIXA
+  MEDIA
+  ALTA
+}
+
+enum UrgencyLevel {
+  NORMAL
+  URGENTE
+  EXPRESSO
+}
+
+enum QuoteStatus {
+  RASCUNHO
+  ENVIADO
+  APROVADO
+  RECUSADO
+  CONVERTIDO_EM_CONTRATO
+}
+
+enum ContractStatus {
+  RASCUNHO
+  GERADO
+  ENVIADO
+  AGUARDANDO_ASSINATURA
+  ASSINADO
+  CANCELADO
+}
+
+enum ContractActivityAction {
+  CRIADO
+  GERADO_PDF
+  ENVIADO
+  ASSINATURA_ANEXADA
+  MARCADO_ASSINADO
+  CANCELADO
+}
+
+model User {
+  id              String    @id @default(cuid())
+  name            String
+  email           String    @unique
+  avatarUrl       String?
+  roleId          String
+  role            Role
+  status          String    @default("ativo")
+  pixKey          String?
+  bankName        String?
+  bankAgency      String?
+  bankAccount     String?
+  bankAccountType String?
+  document        String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  assignedTasks   TaskAssignee[]
+  comments        TaskComment[]
+  activityLogs    TaskActivityLog[]
+  attachments     TaskAttachment[]
+  teamPayments    TeamPayment[]
+  clientsOwned    Client[]          @relation("ClientInternalOwner")
+  quotesCreated   ServiceQuote[]
+  contractsCreated Contract[]
+  contractActivityLogs ContractActivityLog[]
+  billingRemindersGenerated ClientBillingRecord[]
+  billingReminderLogs       BillingReminderLog[]
+}
+
+model Permission {
+  id     String @id @default(cuid())
+  action String @unique
+  roles  Role[]
+}
+
+model Client {
+  id                       String        @id @default(cuid())
+  name                     String
+  legalName                String
+  cnpj                     String        @unique
+  segment                  String
+  status                   String        @default("ativo")
+  commercialStatus         ClientCommercialStatus @default(ATIVO)
+  decisionMaker            String
+  email                    String
+  whatsapp                 String
+  city                     String
+  state                    String
+  monthlyFee               Decimal
+  billingDay               Int
+  contractStartDate        DateTime
+  contractEndDate          DateTime
+  driveUrl                 String
+  contractUrl              String?
+  notes                    String?
+  communicationGuidelines  String[]
+  visualGuidelines         String[]
+  deliveryFormats          String[]
+  internalOwnerId          String
+  internalOwner            User          @relation("ClientInternalOwner", fields: [internalOwnerId], references: [id])
+  entryDate                DateTime      @default(now())
+  exitDate                 DateTime?
+  createdAt                DateTime      @default(now())
+  updatedAt                DateTime      @updatedAt
+
+  contacts       ClientContact[]
+  contracts      Contract[]
+  projects       Project[]
+  tasks          Task[]
+  cashFlowEntries CashFlowEntry[]
+  quotes         ServiceQuote[]
+  billingRecords ClientBillingRecord[]
+}
+
+model ClientContact {
+  id       String @id @default(cuid())
+  clientId String
+  client   Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  name     String
+  role     String?
+  email    String?
+  phone    String?
+}
+
+model Contract {
+  id             String         @id @default(cuid())
+  clientId       String
+  client         Client         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  quoteId        String?        @unique
+  quote          ServiceQuote?  @relation(fields: [quoteId], references: [id])
+  templateId     String
+  template       ContractTemplate @relation(fields: [templateId], references: [id])
+  monthlyValue   Decimal
+  billingDay     Int
+  startDate      DateTime
+  endDate        DateTime?
+  status         ContractStatus @default(RASCUNHO)
+  pdfUrl         String?
+  signedFileUrl  String?
+  sentAt         DateTime?
+  signedAt       DateTime?
+  createdBy      String
+  createdByUser  User           @relation(fields: [createdBy], references: [id])
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  activityLogs   ContractActivityLog[]
+  cashFlowEntries CashFlowEntry[]
+}
+
+model ContractTemplate {
+  id        String     @id @default(cuid())
+  name      String
+  content   String
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  contracts Contract[]
+}
+
+model ContractActivityLog {
+  id         String                  @id @default(cuid())
+  contractId String
+  contract   Contract                @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User                    @relation(fields: [userId], references: [id])
+  action     ContractActivityAction
+  createdAt  DateTime                @default(now())
+}
+
+model Service {
+  id                 String          @id @default(cuid())
+  name               String
+  category           ServiceCategory
+  description        String?
+  estimatedHours     Float
+  internalHourlyCost Decimal
+  toolCost           Decimal
+  aiCost             Decimal
+  freelancerCost     Decimal
+  suggestedPrice     Decimal
+  active             Boolean         @default(true)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  quoteItems ServiceQuoteItem[]
+}
+
+model ServiceQuote {
+  id                  String      @id @default(cuid())
+  clientId            String
+  client              Client      @relation(fields: [clientId], references: [id])
+  complexity          ComplexityLevel
+  urgency             UrgencyLevel
+  desiredMargin       Float
+  discount            Float
+  baseCost            Decimal
+  costAfterComplexity Decimal
+  costAfterUrgency    Decimal
+  costWithMargin      Decimal
+  finalPrice          Decimal
+  status              QuoteStatus @default(RASCUNHO)
+  createdBy           String
+  createdByUser       User        @relation(fields: [createdBy], references: [id])
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  items    ServiceQuoteItem[]
+  contract Contract?
+}
+
+model ServiceQuoteItem {
+  id            String       @id @default(cuid())
+  quoteId       String
+  quote         ServiceQuote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  serviceId     String
+  service       Service      @relation(fields: [serviceId], references: [id])
+  serviceName   String
+  quantity      Int
+  unitBaseCost  Decimal
+}
+
+model Project {
+  id          String        @id @default(cuid())
+  clientId    String
+  client      Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  status      ProjectStatus @default(ATIVO)
+  startDate   DateTime
+  endDate     DateTime?
+  createdBy   String
+  createdAt   DateTime      @default(now())
+
+  campaigns Campaign[]
+  tasks     Task[]
+}
+
+// Uma Campaign é um Project com propósito de campanha sazonal; modelada como
+// subtipo do mesmo Project para simplificar a hierarquia Cliente > Projeto/Campanha > Tarefa.
+model Campaign {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  startDate DateTime
+  endDate   DateTime?
+}
+
+model Task {
+  id                   String       @id @default(cuid())
+  autoCode             String       @unique // LOU-xxx
+  clientId             String
+  client               Client       @relation(fields: [clientId], references: [id])
+  projectId            String
+  project              Project      @relation(fields: [projectId], references: [id])
+  parentTaskId         String?
+  parentTask           Task?        @relation("Subtasks", fields: [parentTaskId], references: [id])
+  subtasks             Task[]       @relation("Subtasks")
+  title                String
+  description          String?
+  status               TaskStatus   @default(BACKLOG)
+  priority             TaskPriority @default(MEDIA)
+  startDate            DateTime?
+  deadline             DateTime?
+  cocaTag              CocaTag?
+  deliveryFormat       String?
+  deliveryLink         String?
+
+  // Briefing estruturado
+  briefingObjective            String?
+  briefingOutputFormats        String[]
+  briefingChannels              String[]
+  briefingCopyText             String?
+  briefingVisualDirection      String[]
+  briefingReferences           String[]
+  briefingCriticalRequirements String[]
+
+  createdBy   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  statusChangedAt DateTime @default(now())
+
+  assignees   TaskAssignee[]
+  tags        TaskTag[]
+  comments    TaskComment[]
+  activityLogs TaskActivityLog[]
+  attachments TaskAttachment[]
+  checklist   TaskChecklistItem[]
+}
+
+model TaskAssignee {
+  taskId String
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, userId])
+}
+
+model TaskChecklistItem {
+  id     String  @id @default(cuid())
+  taskId String
+  task   Task    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  label  String
+  done   Boolean @default(false)
+}
+
+model TaskComment {
+  id        String   @id @default(cuid())
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model TaskActivityLog {
+  id        String         @id @default(cuid())
+  taskId    String
+  task      Task           @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User           @relation(fields: [userId], references: [id])
+  action    ActivityAction
+  oldValue  String?
+  newValue  String?
+  createdAt DateTime       @default(now())
+}
+
+model TaskAttachment {
+  id        String   @id @default(cuid())
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  name      String
+  url       String
+  addedBy   String
+  addedByUser User   @relation(fields: [addedBy], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model Tag {
+  id       String      @id @default(cuid())
+  label    String
+  category TagCategory
+  color    String
+
+  tasks TaskTag[]
+}
+
+model TaskTag {
+  taskId String
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  tagId  String
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, tagId])
+}
+
+model TeamPayment {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id])
+  amount         Decimal
+  referenceMonth String // "2026-07"
+  paymentDate    DateTime
+  notes          String?
+  createdBy      String
+  createdAt      DateTime @default(now())
+
+  receipts PaymentReceipt[]
+}
+
+model PaymentReceipt {
+  id            String      @id @default(cuid())
+  teamPaymentId String
+  teamPayment   TeamPayment @relation(fields: [teamPaymentId], references: [id], onDelete: Cascade)
+  fileUrl       String
+  createdAt     DateTime    @default(now())
+}
+
+model CashFlowEntry {
+  id          String              @id @default(cuid())
+  type        CashFlowType
+  category    CashFlowCategory
+  clientId    String?
+  client      Client?             @relation(fields: [clientId], references: [id])
+  contractId  String?
+  contract    Contract?           @relation(fields: [contractId], references: [id])
+  amount      Decimal
+  date        DateTime
+  description String?
+  status      CashFlowEntryStatus @default(PREVISTO)
+  createdBy   String
+  createdAt   DateTime            @default(now())
+}
+
+// Um registro por cliente/mês de referência. `status` é uma coluna de cache —
+// a fonte de verdade é sempre dueDate/paidAt/Client.commercialStatus (ver
+// lib/billing.ts::deriveBillingStatus no lado mock); em produção um job
+// agendado recalcularia e atualizaria essa coluna periodicamente.
+model ClientBillingRecord {
+  id                    String        @id @default(cuid())
+  clientId              String
+  client                Client        @relation(fields: [clientId], references: [id])
+  referenceMonth        String // "2026-07"
+  amount                Decimal
+  dueDate               DateTime
+  billingDay            Int
+  status                BillingStatus
+  paidAt                DateTime?
+  reminderGeneratedAt   DateTime?
+  reminderGeneratedBy   String?
+  reminderGeneratedByUser User?       @relation(fields: [reminderGeneratedBy], references: [id])
+  notes                 String?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  reminderLogs BillingReminderLog[]
+}
+
+// Nenhum envio real nesta fase — só o registro de que um lembrete foi
+// gerado/copiado manualmente. `channel` fica "manual" até a Fase 2 trazer
+// WhatsApp/E-mail de verdade.
+model BillingReminderLog {
+  id              String              @id @default(cuid())
+  billingRecordId String
+  billingRecord   ClientBillingRecord @relation(fields: [billingRecordId], references: [id], onDelete: Cascade)
+  clientId        String
+  userId          String
+  user            User                @relation(fields: [userId], references: [id])
+  message         String
+  channel         String              @default("manual")
+  createdAt       DateTime            @default(now())
+}
+
+model CalendarEventIntegration {
+  id            String   @id @default(cuid())
+  googleEventId String   @unique
+  title         String
+  type          String
+  clientId      String?
+  userId        String?
+  startsAt      DateTime
+  endsAt        DateTime?
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  body      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Setting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+}
